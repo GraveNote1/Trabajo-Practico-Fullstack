@@ -1,115 +1,98 @@
-import { Movie } from "../models/Movie.js"
+import { isValidObjectId } from "mongoose"
+import { movieModels } from "../models/movieModels.js"
+import { reviewModels } from "../models/reviewModels.js"
 
 
 export const getMovies = async (req, res) => {
     try {
-        const movies = await Movie.find()
-        return res.status(200).json(movies)
+        const movies = await movieModels.find().sort({ createdAt: -1 })
+        res.json(movies)
     } catch (error) {
-        return res.status(500).json({ error: "No se pudieron obtener las películas" })
+        res.status(500).json({ error: "No se pudieron obtener las películas" })
     }
 }
 
 export const getMovieById = async (req, res) => {
-    const { id } = req.params
     try {
-        const movie = await Movie.findById(id)
+        const { id } = req.params
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ error: "ID inválido" })
+        }
+
+        const movie = await movieModels.findById(id)
         if (!movie) {
             return res.status(404).json({ error: "Película no encontrada" })
         }
-        return res.status(200).json(movie)
+
+        const [stats] = await reviewModels.aggregate([
+            { $match: { movie: movie._id } },
+            { $group: { _id: "$movie", average: { $avg: "$rating" }, total: { $sum: 1 } } }
+        ])
+
+        res.json({
+            ...movie.toObject(),
+            averageRating: stats ? Number(stats.average.toFixed(1)) : null,
+            totalReviews: stats ? stats.total : 0
+        })
     } catch (error) {
-        return res.status(500).json({ error: "No se pudo obtener la película" })
+        res.status(500).json({ error: "No se pudo obtener la película" })
     }
 }
 
 export const createMovie = async (req, res) => {
     try {
-        const { title, director, year, genre } = req.body
-
-        if (typeof title !== "string" || !title.trim()) {
-            return res.status(400).json({ error: "El título es obligatorio" })
-        }
-
-        if (typeof director !== "string" || !director.trim()) {
-            return res.status(400).json({ error: "El director es obligatorio" })
-        }
-
-        if (year === undefined || year === null || year === "") {
-            return res.status(400).json({ error: "El año es obligatorio" })
-        }
-
-        const numericYear = Number(year)
-
-        if (!Number.isInteger(numericYear)) {
-            return res.status(400).json({ error: "El año debe ser un número entero" })
-        }
-
-        if (numericYear < 1888 || numericYear > new Date().getFullYear()) {
-            return res.status(400).json({
-                error: "El año debe estar entre 1888 y el año actual"
-            })
-        }
-
-        if (typeof genre !== "string" || genre.trim().length < 3) {
-            return res.status(400).json({
-                error: "El género debe tener al menos 3 caracteres"
-            })
-        }
-
-        const cleanTitle = title.trim()
-        const cleanDirector = director.trim()
-        const cleanGenre = genre.trim()
-
-        const existingMovie = await Movie.findOne({
-            title: cleanTitle,
-            director: cleanDirector
-        }).collation({ locale: "en", strength: 2 })
-
-        if (existingMovie) {
-            return res.status(409).json({ error: "La película ya existe" })
-        }
-
-        const movie = await Movie.create({
-            title: cleanTitle,
-            director: cleanDirector,
-            year: numericYear,
-            genre: cleanGenre
-        })
-
-        return res.status(201).json(movie)
+        const { title, year, director, genre, poster } = req.body
+        const movie = await movieModels.create({ title, year, director, genre, poster })
+        res.status(201).json(movie)
     } catch (error) {
-        if (error.name === "ValidationError" || error.name === "CastError") {
+        if (error.name === "ValidationError") {
             return res.status(400).json({ error: error.message })
         }
+        res.status(500).json({ error: "No se pudo crear la película" })
+    }
+}
 
-        return res.status(500).json({
-            error: "No se pudo crear la película"
-        })
+export const deleteMovie = async (req, res) => {
+    try {
+        const { id } = req.params
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ error: "ID inválido" })
+        }
+
+        const movie = await movieModels.findByIdAndDelete(id)
+        if (!movie) {
+            return res.status(404).json({ error: "Película no encontrada" })
+        }
+
+        await reviewModels.deleteMany({ movie: id })
+
+        res.json({ message: "Película eliminada" })
+    } catch (error) {
+        res.status(500).json({ error: "No se pudo eliminar la película" })
     }
 }
 
 export const updateMovie = async (req, res) => {
-    const { id } = req.params
-    const { title, director, year, genre } = req.body
     try {
-        const movie = await Movie.findByIdAndUpdate(id, { title, director, year, genre }, { new: true })
-        if (!movie) {
-            return res.status(404).json({ error: "Película no encontrada" })
-        
-        }} catch (error) {
-        return res.status(500).json({ error: "No se pudo actualizar la película" })
-    }}
+        const { id } = req.params
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ error: "ID inválido" })
+        }
 
-export const deleteMovie = async (req, res) => {
-    const { id } = req.params
-    try {
-        const movie = await Movie.findByIdAndDelete(id)
+        const { title, year, director, genre, poster } = req.body
+        const movie = await movieModels.findByIdAndUpdate(
+            id,
+            { title, year, director, genre, poster },
+            { new: true, runValidators: true }
+        )
         if (!movie) {
             return res.status(404).json({ error: "Película no encontrada" })
         }
-        return res.status(200).json({ message: "Película eliminada" })
+        res.json(movie)
     } catch (error) {
-        return res.status(500).json({ error: "No se pudo eliminar la película" })
+        if (error.name === "ValidationError" || error.name === "CastError") {
+            return res.status(400).json({ error: error.message })
+        }
+        res.status(500).json({ error: "No se pudo actualizar la película" })
     }
 }
