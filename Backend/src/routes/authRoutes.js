@@ -1,11 +1,11 @@
-import { Router} from 'express';
-import { login, register, getMe} from '../controllers/authController.js';
-import { authMiddleware } from '../middlewares/authMiddleware.js';
+import { Router } from "express"
+import { register, login, getMe } from "../controllers/authController.js"
+import { authMiddleware } from "../middleware/authMiddleware.js"
 
-const authRoutes = Router();
+const authRoutes = Router()
 
-authRoutes.post('/register', register);
-authRoutes.post('/login', login);
-authRoutes.get('/me', authMiddleware, getMe);
+authRoutes.post("/register", register)
+authRoutes.post("/login", login)
+authRoutes.get("/me", authMiddleware, getMe)
 
-export default authRoutes;
+export default authRoutes

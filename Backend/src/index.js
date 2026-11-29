@@ -2,9 +2,9 @@ import express from "express"
 import cors from "cors"
 import { existsSync } from "node:fs"
 import { connectMongoDb } from "../config/connectMongoDb.js"
-import authRoutes from "../routes/authRoutes.js"
-import movieRoutes from "../routes/movieRoutes.js"
-import reviewRoutes from "../routes/reviewRoutes.js"
+import authRoutes from "./routes/authRoutes.js"
+import movieRoutes from "./routes/movieRoutes.js"
+import reviewRoutes from "./routes/reviewRoutes.js"
 
 if (existsSync(".env")) process.loadEnvFile()
 const PORT = process.env.PORT
