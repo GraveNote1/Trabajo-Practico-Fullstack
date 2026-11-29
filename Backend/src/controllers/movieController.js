@@ -5,8 +5,28 @@ import { reviewModels } from "../models/reviewModels.js"
 
 export const getMovies = async (req, res) => {
     try {
-        const movies = await movieModels.find().sort({ createdAt: -1 })
-        res.json(movies)
+        const [movies, reviewsByMovie] = await Promise.all([
+            movieModels.find().sort({ createdAt: -1 }).lean(),
+            reviewModels.aggregate([
+                {
+                    $group: {
+                        _id: "$movie",
+                        averageRating: { $avg: "$rating" },
+                        totalReviews: { $sum: 1 }
+                    }
+                }
+            ])
+        ])
+
+        const statsByMovie = new Map(reviewsByMovie.map((stats) => [String(stats._id), stats]))
+        res.json(movies.map((movie) => {
+            const stats = statsByMovie.get(String(movie._id))
+            return {
+                ...movie,
+                averageRating: stats ? Number(stats.averageRating.toFixed(1)) : null,
+                totalReviews: stats?.totalReviews || 0
+            }
+        }))
     } catch (error) {
         res.status(500).json({ error: "No se pudieron obtener las películas" })
     }

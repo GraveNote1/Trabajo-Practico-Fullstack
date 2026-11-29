@@ -5,6 +5,10 @@ import { useAuth } from "../AuthContext"
 import Poster from "../components/Poster"
 
 const emptyForm = { title: "", year: "", director: "", poster: "" }
+const renderStars = (rating) => {
+    const filledStars = Math.round(rating)
+    return "★".repeat(filledStars) + "☆".repeat(5 - filledStars)
+}
 
 export default function Home() {
     const { user } = useAuth()
@@ -87,6 +91,11 @@ export default function Home() {
                             <Poster movie={m} />
                             <strong>{m.title}</strong>
                             <span>{m.year}</span>
+                            <span className="card-rating" aria-label={m.totalReviews ? `Promedio ${m.averageRating} de 5, ${m.totalReviews} reseñas` : "Sin reseñas"}>
+                                {m.totalReviews
+                                    ? <><span className="card-stars">{renderStars(m.averageRating)}</span> {m.averageRating} · {m.totalReviews} {m.totalReviews === 1 ? "reseña" : "reseñas"}</>
+                                    : "Sin reseñas"}
+                            </span>
                         </Link>
                         {isAdmin && <div className="movie-actions">
                             <button type="button" onClick={() => handleEdit(m)}>Editar</button>
