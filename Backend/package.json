@@ -4,7 +4,8 @@
   "description": "Backend for the Movie Review app",
   "main": "index.js",
   "scripts": {
-    "dev": "node --watch ./src/index.js"
+    "dev": "node --watch ./src/index.js",
+    "start": "node ./src/index.js"
   },
   "keywords": ["Movie review app", "backend", "Node.js", "Express", "MongoDB"],
   "type": "module",
