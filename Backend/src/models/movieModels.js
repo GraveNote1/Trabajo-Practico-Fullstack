@@ -6,6 +6,7 @@ const movieSchema = new Schema(
         year: { type: Number, required: true },
         director: { type: String, trim: true },
         genre: { type: [String], default: [] },
+        description: { type: String, trim: true, maxlength: 1000 },
         poster: { type: String }
     },
     { timestamps: true }
