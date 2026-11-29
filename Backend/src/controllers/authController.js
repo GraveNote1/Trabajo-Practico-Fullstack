@@ -9,13 +9,19 @@ const publicUser = (user) => ({ id: user._id, username: user.username, email: us
 
 export const register = async (req, res) => {
     try {
-        const { username, email, password } = req.body
+        const { username, email, password, role = "user", adminInviteCode } = req.body
 
         if (!username || !email || !password) {
             return res.status(400).json({ error: "Faltan datos" })
         }
         if (password.length < 6) {
             return res.status(400).json({ error: "La contraseña debe tener al menos 6 caracteres" })
+        }
+        if (!["user", "admin"].includes(role)) {
+            return res.status(400).json({ error: "El rol debe ser 'user' o 'admin'" })
+        }
+        if (role === "admin" && (!process.env.ADMIN_INVITE_CODE || adminInviteCode !== process.env.ADMIN_INVITE_CODE)) {
+            return res.status(403).json({ error: "Código de invitación admin inválido" })
         }
 
         const exists = await userModels.findOne({ $or: [{ email }, { username }] })
@@ -24,8 +30,6 @@ export const register = async (req, res) => {
         }
 
         const hashedPassword = await bcrypt.hash(password, 10)
-        // ADMIN_EMAIL permite designar el primer administrador desde la configuración del servidor.
-        const role = process.env.ADMIN_EMAIL?.toLowerCase() === email.toLowerCase() ? "admin" : "user"
         const user = await userModels.create({ username, email, password: hashedPassword, role })
 
         res.status(201).json({

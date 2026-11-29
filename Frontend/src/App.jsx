@@ -3,6 +3,7 @@ import { useAuth } from "./AuthContext"
 import Home from "./pages/Home"
 import MovieDetail from "./pages/MovieDetail"
 import AuthForm from "./pages/AuthForm"
+import Profile from "./pages/Profile"
 
 export default function App() {
     const { user, logout } = useAuth()
@@ -14,6 +15,7 @@ export default function App() {
                 <nav>
                     {user ? (
                         <>
+                            <Link to="/profile">Mi perfil</Link>
                             <span>Hola, {user.username}</span>
                             <button onClick={logout}>Salir</button>
                         </>
@@ -31,6 +33,7 @@ export default function App() {
                     <Route path="/movie/:id" element={<MovieDetail />} />
                     <Route path="/login" element={<AuthForm mode="login" />} />
                     <Route path="/register" element={<AuthForm mode="register" />} />
+                    <Route path="/profile" element={<Profile />} />
                 </Routes>
             </main>
         </>

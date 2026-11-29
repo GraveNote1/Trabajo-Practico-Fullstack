@@ -58,6 +58,7 @@ export default function MovieDetail() {
                 <div>
                     <h1>{movie.title} <small>{movie.year}</small></h1>
                     {movie.director && <p className="muted">Dirigida por {movie.director}</p>}
+                    {movie.description && <p>{movie.description}</p>}
                     <p className="avg">
                         {movie.averageRating
                             ? `${stars(movie.averageRating)} ${movie.averageRating} (${movie.totalReviews} reviews)`

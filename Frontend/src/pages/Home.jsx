@@ -8,6 +8,7 @@ const emptyForm = { title: "", year: "", director: "", poster: "" }
 
 export default function Home() {
     const { user } = useAuth()
+    const isAdmin = user?.role === "admin"
     const [movies, setMovies] = useState([])
     const [search, setSearch] = useState("")
     const [form, setForm] = useState(emptyForm)
@@ -87,7 +88,7 @@ export default function Home() {
                             <strong>{m.title}</strong>
                             <span>{m.year}</span>
                         </Link>
-                        {user && <div className="movie-actions">
+                        {isAdmin && <div className="movie-actions">
                             <button type="button" onClick={() => handleEdit(m)}>Editar</button>
                             <button type="button" className="delete-button" onClick={() => handleDelete(m)}>Borrar</button>
                         </div>}
@@ -96,7 +97,7 @@ export default function Home() {
             </div>
             {filtered.length === 0 && <p className="msg">No hay películas todavía.</p>}
 
-            {user && (
+            {isAdmin && (
                 <form className="panel" onSubmit={handleSubmit}>
                     <h2>{editingId ? "Actualizar película" : "Agregar película"}</h2>
                     <input name="title" placeholder="Título" value={form.title} onChange={handleChange} required />

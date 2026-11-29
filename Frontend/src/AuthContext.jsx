@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from "react"
+import { createContext, useCallback, useContext, useState } from "react"
 import { api } from "./api"
 
 const AuthContext = createContext()
@@ -16,11 +16,32 @@ export function AuthProvider({ children }) {
         setUser(user)
     }
 
+    const updateUser = useCallback((nextUser) => {
+        localStorage.setItem("user", JSON.stringify(nextUser))
+        setUser(nextUser)
+    }, [])
+
     const login = async (email, password) =>
         saveSession(await api("/auth/login", { method: "POST", body: { email, password } }))
 
-    const register = async (username, email, password) =>
-        saveSession(await api("/auth/register", { method: "POST", body: { username, email, password } }))
+    const register = async (username, email, password, role, adminInviteCode) =>
+        saveSession(await api("/auth/register", {
+            method: "POST",
+            body: { username, email, password, role, adminInviteCode }
+        }))
+
+    const refreshProfile = useCallback(async () => {
+        const profile = await api("/auth/me")
+        updateUser(profile)
+        return profile
+    }, [updateUser])
+
+    const updateRole = useCallback(async (role) => {
+        if (!user) throw new Error("Inicia sesión para cambiar el rol")
+        const profile = await api(`/auth/users/${user.id}/role`, { method: "PATCH", body: { role } })
+        updateUser(profile)
+        return profile
+    }, [user, updateUser])
 
     const logout = () => {
         localStorage.removeItem("token")
@@ -29,7 +50,7 @@ export function AuthProvider({ children }) {
     }
 
     return (
-        <AuthContext.Provider value={{ user, login, register, logout }}>
+        <AuthContext.Provider value={{ user, login, register, logout, refreshProfile, updateRole }}>
             {children}
         </AuthContext.Provider>
     )
