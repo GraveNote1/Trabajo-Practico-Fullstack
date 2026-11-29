@@ -3,7 +3,9 @@ import jwt from "jsonwebtoken"
 import { userModels } from "../models/userModels.js"
 
 const createToken = (user) =>
-    jwt.sign({ id: user._id, username: user.username }, process.env.JWT_SECRET, { expiresIn: "7d" })
+    jwt.sign({ id: user._id, username: user.username, role: user.role }, process.env.JWT_SECRET, { expiresIn: "7d" })
+
+const publicUser = (user) => ({ id: user._id, username: user.username, email: user.email, role: user.role })
 
 export const register = async (req, res) => {
     try {
@@ -22,11 +24,13 @@ export const register = async (req, res) => {
         }
 
         const hashedPassword = await bcrypt.hash(password, 10)
-        const user = await userModels.create({ username, email, password: hashedPassword })
+        // ADMIN_EMAIL permite designar el primer administrador desde la configuración del servidor.
+        const role = process.env.ADMIN_EMAIL?.toLowerCase() === email.toLowerCase() ? "admin" : "user"
+        const user = await userModels.create({ username, email, password: hashedPassword, role })
 
         res.status(201).json({
             token: createToken(user),
-            user: { id: user._id, username: user.username, email: user.email }
+            user: publicUser(user)
         })
     } catch (error) {
     console.error(error)
@@ -54,7 +58,7 @@ export const login = async (req, res) => {
 
         res.json({
             token: createToken(user),
-            user: { id: user._id, username: user.username, email: user.email }
+            user: publicUser(user)
         })
     } catch (error) {
     console.error(error)
@@ -71,8 +75,23 @@ export const getMe = async (req, res) => {
         if (!user) {
             return res.status(404).json({ error: "Usuario no encontrado" })
         }
-        res.json({ id: user._id, username: user.username, email: user.email })
+        res.json(publicUser(user))
     } catch (error) {
         res.status(500).json({ error: "No se pudo obtener el usuario" })
+    }
+}
+
+export const updateUserRole = async (req, res) => {
+    const { role } = req.body
+    if (!["user", "admin"].includes(role)) {
+        return res.status(400).json({ error: "El rol debe ser 'user' o 'admin'" })
+    }
+
+    try {
+        const user = await userModels.findByIdAndUpdate(req.params.id, { role }, { new: true, runValidators: true })
+        if (!user) return res.status(404).json({ error: "Usuario no encontrado" })
+        res.json(publicUser(user))
+    } catch (error) {
+        res.status(500).json({ error: "No se pudo actualizar el rol" })
     }
 }
